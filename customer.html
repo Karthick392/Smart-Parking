@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Parking App</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #4f46e5; --bg: #f3f4f6; --dark: #1f2937; }
+        body { font-family: 'Poppins', sans-serif; background: var(--bg); margin: 0; padding: 20px; color: var(--dark); }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; background: white; padding: 15px 20px; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .app-name { font-size: 1.5rem; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+        .logout { background: #fee2e2; color: #ef4444; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        
+        .zone-title { font-size: 1.2rem; font-weight: 700; margin: 30px 0 15px 0; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        
+        /* CARD */
+        .spot-card { background: white; border-radius: 16px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); position: relative; transition: 0.2s; border: 1px solid #f3f4f6; }
+        .status-badge { position: absolute; top: 15px; right: 15px; padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; }
+        .AVAILABLE .status-badge { background: #d1fae5; color: #065f46; }
+        .RESERVED .status-badge { background: #fef3c7; color: #92400e; }
+        .OCCUPIED .status-badge { background: #fee2e2; color: #991b1b; }
+
+        .spot-id { font-size: 1.5rem; font-weight: 700; margin-bottom: 5px; }
+        
+        /* LIVE STATS ON CARD */
+        .live-stats { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 8px; border-radius: 8px; margin: 10px 0; font-size: 0.9rem; display: flex; justify-content: space-between; font-weight: 600; }
+        
+        button.action-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; margin-top: 10px; }
+        .btn-book { background: var(--primary); color: white; }
+        .btn-pay { background: #10b981; color: white; }
+        .btn-checkin { background: #f59e0b; color: white; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 99; align-items: center; justify-content: center; }
+        .modal-content { background: white; width: 90%; max-width: 380px; padding: 30px; border-radius: 20px; text-align: center; }
+        
+        /* INPUTS */
+        .input-group { position: relative; margin-bottom: 20px; text-align: left; }
+        .input-group input, .input-group select { width: 100%; padding: 14px; border: 2px solid #e5e7eb; border-radius: 12px; font-size: 1rem; outline: none; box-sizing: border-box; }
+        .input-group label { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #9ca3af; pointer-events: none; transition: 0.2s; background: white; padding: 0 5px; }
+        .input-group input:focus ~ label, .input-group input:not(:placeholder-shown) ~ label { top: 0; font-size: 0.75rem; color: var(--primary); font-weight: 600; }
+
+        /* QR CODE STYLES */
+        .qr-container { background: #fff; padding: 15px; border: 2px solid #10b981; border-radius: 12px; display: inline-block; margin-bottom: 10px; }
+        .qr-img { width: 180px; height: 180px; display: block; }
+        .upi-text { font-size: 0.85rem; color: #6b7280; margin-top: 5px; word-break: break-all; background: #f3f4f6; padding: 5px; border-radius: 5px; }
+
+        /* RECEIPT */
+        .receipt { font-family: 'Courier Prime', monospace; border: 1px solid #ddd; padding: 20px; background: #fffdf0; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: left; width: 320px; position: relative; }
+        .receipt::before { content: ""; position: absolute; top: -5px; left: 0; right: 0; height: 10px; background: radial-gradient(circle, transparent 5px, #fffdf0 5px) repeat-x; background-size: 15px 15px; }
+        .receipt::after { content: ""; position: absolute; bottom: -5px; left: 0; right: 0; height: 10px; background: radial-gradient(circle, transparent 5px, #fffdf0 5px) repeat-x; background-size: 15px 15px; }
+        .r-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; }
+        .r-total { border-top: 2px dashed #bbb; padding-top: 10px; margin-top: 10px; font-size: 1.2rem; font-weight: bold; text-align: right; }
+    </style>
+</head>
+<body>
+    <div style="max-width: 1200px; margin: 0 auto;">
+        <div class="header">
+            <div class="app-name"><i class="fas fa-parking"></i> SmartPark</div>
+            <button class="logout" onclick="location.href='/'">Logout</button>
+        </div>
+
+        <div class="zone-title"><i class="fas fa-motorcycle"></i> Two Wheeler (₹10/12h)</div>
+        <div id="grid-two" class="grid"></div>
+
+        <div class="zone-title"><i class="fas fa-shuttle-van"></i> Three Wheeler (₹30/12h)</div>
+        <div id="grid-three" class="grid"></div>
+
+        <div class="zone-title"><i class="fas fa-car"></i> Four Wheeler (₹50/12h)</div>
+        <div id="grid-four" class="grid"></div>
+    </div>
+
+    <div class="modal" id="book-modal">
+        <div class="modal-content">
+            <h2>Reserve Spot</h2>
+            <div class="input-group"><input id="op" placeholder=" "><label>Name</label></div>
+            <div class="input-group"><input id="mob" type="number" placeholder=" "><label>Mobile (Required)</label></div>
+            <div class="input-group"><input id="veh" placeholder=" " oninput="this.value = this.value.toUpperCase()"><label>Vehicle No</label></div>
+            <div class="input-group"><select id="typ" disabled><option value="Two">Two</option><option value="Three">Three</option><option value="Four">Four</option></select></div>
+            <button class="action-btn btn-book" onclick="confirmBook()">Confirm</button>
+            <button class="action-btn" style="background:transparent; color:grey" onclick="closeModal('book-modal')">Cancel</button>
+        </div>
+    </div>
+
+    <div class="modal" id="pay-modal">
+        <div class="modal-content">
+            <h2 style="color:#10b981; margin-top:0;">Scan to Pay</h2>
+            
+            <div class="qr-container">
+                <img id="qr-image" class="qr-img" src="" alt="Generating QR...">
+            </div>
+            
+            <div class="upi-text" id="upi-display-id">karthickanandan224-3@okaxis</div>
+            
+            <div style="font-size:2rem; font-weight:700; margin:15px 0;">₹<span id="p-amt">0</span></div>
+            
+            <p style="font-size:0.8rem; color:#6b7280; margin-bottom:15px;">Scan with GPay / PhonePe / Paytm</p>
+            
+            <button class="action-btn btn-pay" onclick="finalizePay()">Payment Done ✅</button>
+            <button class="action-btn" style="background:transparent; color:grey" onclick="closeModal('pay-modal')">Cancel</button>
+        </div>
+    </div>
+
+    <div class="modal" id="receipt-modal">
+        <div class="receipt">
+            <div style="text-align:center; border-bottom:2px dashed #bbb; padding-bottom:15px; margin-bottom:15px;">
+                <div style="font-weight:bold; font-size:1.2rem;">🅿️ SMART PARK</div>
+                <div>Digital Receipt</div>
+                <div style="font-size:0.8rem; color:#666" id="r-txid">--</div>
+            </div>
+            <div class="r-row"><span>Date:</span> <span id="r-date">--</span></div>
+            <div class="r-row"><span>Vehicle:</span> <span id="r-veh">--</span></div>
+            <div class="r-row"><span>Type:</span> <span id="r-type">--</span></div>
+            <hr style="border:0; border-top:1px dashed #ccc;">
+            <div class="r-row"><span>Entry:</span> <span id="r-in">--</span></div>
+            <div class="r-row"><span>Exit:</span> <span id="r-out">--</span></div>
+            <div class="r-row"><span>Duration:</span> <span id="r-dur">--</span></div>
+            <div class="r-total">Total: ₹<span id="r-tot">0.00</span></div>
+            <div style="text-align:center; margin-top:20px; font-size:0.8rem; color:#666;">Thank you for parking with us! 🚗</div>
+            <button class="action-btn" style="margin-top:20px; background:#111; color:white;" onclick="closeModal('receipt-modal')">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:5000';
+        const RATES = { 'Two': 10, 'Three': 30, 'Four': 50 };
+        const SECONDS_12H = 43200;
+        const UPI_ID = "karthickanandan224-3@okaxis"; 
+        
+        let selSpot = null, selType = null;
+        if(!localStorage.getItem('user')) window.location.href = '/';
+
+        async function load() {
+            const res = await fetch(`${API}/spots`);
+            const spots = await res.json();
+            renderSection('grid-two', spots.filter(s => s.allowed_type === 'Two'));
+            renderSection('grid-three', spots.filter(s => s.allowed_type === 'Three'));
+            renderSection('grid-four', spots.filter(s => s.allowed_type === 'Four'));
+        }
+
+        function renderSection(id, spots) {
+            document.getElementById(id).innerHTML = spots.map(s => {
+                let liveData = '';
+                
+                // 1. OCCUPIED LOGIC (EXISTING)
+                if(s.status === 'OCCUPIED') {
+                    const dur = Math.floor(Date.now()/1000 - s.checkInTime);
+                    const h = Math.floor(dur/3600).toString().padStart(2,'0');
+                    const m = Math.floor((dur%3600)/60).toString().padStart(2,'0');
+                    const cost = Math.max(1, (dur / SECONDS_12H) * RATES[s.type]).toFixed(2);
+                    liveData = `<div class="live-stats"><span>⏱️ ${h}:${m}</span> <span>₹ ${cost}</span></div>`;
+                }
+                
+                // 2. UPDATED RESERVED LOGIC (COUNTDOWN)
+                else if (s.status === 'RESERVED' && s.bookedAt) {
+                    const timeLimit = 1800; // 30 minutes in seconds (matches server.py)
+                    const elapsed = (Date.now() / 1000) - s.bookedAt;
+                    let remaining = timeLimit - elapsed;
+                    
+                    if (remaining > 0) {
+                        const m = Math.floor(remaining / 60);
+                        const sec = Math.floor(remaining % 60).toString().padStart(2, '0');
+                        liveData = `<div class="live-stats" style="color:#b45309; background:#fffbeb; border-color:#fcd34d;">
+                                        <span>Expires in:</span> <span>${m}:${sec}</span>
+                                    </div>`;
+                    } else {
+                        liveData = `<div class="live-stats" style="color:#991b1b; background:#fee2e2;">
+                                        <span>Expired</span>
+                                    </div>`;
+                    }
+                }
+
+                return `
+                <div class="spot-card ${s.status}">
+                    <div class="status-badge">${s.status}</div>
+                    <div class="spot-id">Spot ${s.id}</div>
+                    ${s.vehicle ? `<div>${s.vehicle}</div>` : ''}
+                    ${liveData}
+                    ${s.status==='AVAILABLE' ? `<button class="action-btn btn-book" onclick="openBook(${s.id}, '${s.allowed_type}')">Book</button>` : ''}
+                    ${s.status==='RESERVED' ? `<button class="action-btn btn-checkin" onclick="checkin(${s.id})">Check In</button>` : ''}
+                    ${s.status==='OCCUPIED' ? `<button class="action-btn btn-pay" onclick="initPay(${s.id})">Pay</button>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        // UPDATED: Clear form fields when opening modal
+        function openBook(id, type) { 
+            selSpot = id; 
+            selType = type; 
+            
+            // Clear previous inputs
+            document.getElementById('op').value = '';
+            document.getElementById('mob').value = '';
+            document.getElementById('veh').value = '';
+            
+            document.getElementById('typ').value = type; 
+            document.getElementById('book-modal').style.display = 'flex'; 
+        }
+        
+        async function confirmBook() {
+            const op=document.getElementById('op').value, mob=document.getElementById('mob').value, veh=document.getElementById('veh').value;
+            if(!op || !mob || !veh) return alert("All fields required");
+            await fetch(`${API}/book/${selSpot}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({operator:op, mobile:mob, vehicle:veh, type:selType})});
+            closeModal('book-modal'); load();
+        }
+
+        async function checkin(id) { await fetch(`${API}/checkin/${id}`, {method:'POST'}); load(); }
+        
+        async function initPay(id) { 
+            selSpot=id; 
+            const res = await fetch(`${API}/bill/${id}`); 
+            const d = await res.json(); 
+            
+            document.getElementById('p-amt').innerText = d.cost;
+            document.getElementById('upi-display-id').innerText = UPI_ID;
+            
+            // GENERATE DYNAMIC QR CODE
+            const upiLink = `upi://pay?pa=${UPI_ID}&pn=SmartParking&am=${d.cost}&cu=INR`;
+            const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiLink)}`;
+            
+            document.getElementById('qr-image').src = qrApi;
+            document.getElementById('pay-modal').style.display='flex'; 
+        }
+        
+        async function finalizePay() { 
+            const res = await fetch(`${API}/pay/${selSpot}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({mode:'ONLINE'})});
+            const data = await res.json();
+            closeModal('pay-modal');
+            load();
+            showReceipt(data.receipt);
+        }
+
+        function showReceipt(r) {
+            document.getElementById('r-txid').innerText = r.tx_id;
+            document.getElementById('r-date').innerText = new Date().toLocaleDateString();
+            document.getElementById('r-veh').innerText = r.vehicle;
+            document.getElementById('r-type').innerText = r.type + " Wheeler";
+            document.getElementById('r-in').innerText = r.entry;
+            document.getElementById('r-out').innerText = r.exit;
+            const h = Math.floor(r.duration/3600);
+            const m = Math.floor((r.duration%3600)/60);
+            document.getElementById('r-dur').innerText = `${h}h ${m}m`;
+            document.getElementById('r-tot').innerText = r.amount.toFixed(2);
+            document.getElementById('receipt-modal').style.display = 'flex';
+        }
+
+        function closeModal(id) { document.getElementById(id).style.display='none'; }
+        setInterval(load, 1000); load();
+    </script>
+</body>
+</html>

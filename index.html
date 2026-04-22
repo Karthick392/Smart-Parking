@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking - Secure Login</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body {
+            height: 100vh; display: flex; justify-content: center; align-items: center;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            overflow: hidden; position: relative;
+        }
+
+        .circle { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.6; animation: float 6s infinite ease-in-out alternate; }
+        .c1 { width: 300px; height: 300px; background: #3b82f6; top: -50px; left: -50px; }
+        .c2 { width: 250px; height: 250px; background: #10b981; bottom: -50px; right: -50px; animation-delay: -3s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, 50px); }
+        }
+
+        .login-card {
+            width: 380px; padding: 40px 30px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center; z-index: 10; color: white;
+        }
+
+        .logo { font-size: 3rem; color: #3b82f6; margin-bottom: 10px; text-shadow: 0 0 20px rgba(59, 130, 246, 0.5); }
+        h2 { margin-bottom: 5px; font-weight: 700; letter-spacing: 1px; }
+        p.subtitle { color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px; }
+
+        .input-group { position: relative; margin-bottom: 25px; text-align: left; }
+        .input-group input {
+            width: 100%; padding: 12px 45px 12px 15px; background: transparent;
+            border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 10px; color: white; font-size: 1rem; outline: none; transition: 0.3s; height: 50px;
+        }
+        .input-group label {
+            position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 1rem;
+            pointer-events: none; transition: 0.3s ease all; background: #151e2e; padding: 0 5px; border-radius: 4px;
+        }
+        .input-group i.field-icon { position: absolute; top: 50%; right: 15px; transform: translateY(-50%); color: #94a3b8; transition: 0.3s; }
+        .toggle-pass { right: 45px !important; cursor: pointer; }
+        .toggle-pass:hover { color: white; }
+
+        .input-group input:focus ~ label, .input-group input:not(:placeholder-shown) ~ label { top: 0; font-size: 0.85rem; color: #3b82f6; font-weight: 600; }
+        .input-group input:focus { border-color: #3b82f6; box-shadow: 0 0 15px rgba(59, 130, 246, 0.2); }
+        .input-group input:focus ~ i.field-icon { color: #3b82f6; }
+
+        button {
+            width: 100%; padding: 14px; background: linear-gradient(90deg, #3b82f6, #2563eb); border: none; border-radius: 10px;
+            color: white; font-size: 1rem; font-weight: 600; cursor: pointer; transition: 0.3s; margin-top: 10px;
+            box-shadow: 0 10px 20px -10px rgba(59, 130, 246, 0.5);
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 15px 30px -10px rgba(59, 130, 246, 0.7); }
+
+        /* GOOGLE BTN */
+        .separator { display: flex; align-items: center; margin: 25px 0; color: #94a3b8; font-size: 0.85rem; }
+        .separator::before, .separator::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.2); margin: 0 10px; }
+        
+        /* The container for the Google Button */
+        #google-btn-container { display: flex; justify-content: center; }
+
+        .creds-box { margin-top: 25px; background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 10px; font-size: 0.8rem; color: #94a3b8; text-align: left; border: 1px solid rgba(255,255,255,0.05); }
+        .creds-row { display: flex; justify-content: space-between; margin-bottom: 3px; }
+    </style>
+</head>
+<body>
+
+    <div class="circle c1"></div>
+    <div class="circle c2"></div>
+
+    <div class="login-card">
+        <div class="logo"><i class="fa-solid fa-square-parking"></i></div>
+        <h2>Welcome Back</h2>
+        <p class="subtitle">Access the Smart Parking System</p>
+
+        <div class="input-group">
+            <input type="text" id="uid" placeholder=" " autocomplete="off">
+            <label>User ID</label>
+            <i class="fa-solid fa-user field-icon"></i>
+        </div>
+
+        <div class="input-group">
+            <input type="password" id="pwd" placeholder=" ">
+            <label>Password</label>
+            <i class="fa-solid fa-eye-slash field-icon toggle-pass" onclick="togglePassword()" id="eye-icon"></i>
+            <i class="fa-solid fa-lock field-icon" style="right: 15px;"></i>
+        </div>
+
+        <button onclick="login()">LOGIN NOW</button>
+
+        <div class="separator">OR CONTINUE WITH</div>
+
+        <div id="google-btn-container">
+            <div id="g_id_onload"
+                 data-client_id="841915873137-8st5vor7np65n94mvc5h0vjnguknigic.apps.googleusercontent.com"
+                 data-callback="handleCredentialResponse"
+                 data-auto_prompt="false">
+            </div>
+            <div class="g_id_signin"
+                 data-type="standard"
+                 data-size="large"
+                 data-theme="outline"
+                 data-text="sign_in_with"
+                 data-shape="rectangular"
+                 data-logo_alignment="left">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = "http://localhost:5000";
+
+        // Handle Google Response
+        function handleCredentialResponse(response) {
+            // Decode JWT (Simple Base64 decode for frontend)
+            const responsePayload = decodeJwtResponse(response.credential);
+
+            console.log("Google User:", responsePayload);
+            
+            // Send to Backend
+            fetch(`${API}/login/google`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    email: responsePayload.email,
+                    name: responsePayload.name
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.status === 'success') {
+                    localStorage.setItem('user', JSON.stringify({id: responsePayload.email, role: data.role, name: data.name}));
+                    window.location.href = `/dashboard/${data.role}`;
+                } else {
+                    alert("❌ " + data.message);
+                }
+            })
+            .catch(err => alert("Login Failed: " + err));
+        }
+
+        function decodeJwtResponse(token) {
+            var base64Url = token.split('.')[1];
+            var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+                return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+            }).join(''));
+            return JSON.parse(jsonPayload);
+        }
+
+        function togglePassword() {
+            const pwd = document.getElementById('pwd');
+            const icon = document.getElementById('eye-icon');
+            if (pwd.type === 'password') { pwd.type = 'text'; icon.className = 'fa-solid fa-eye field-icon toggle-pass'; } 
+            else { pwd.type = 'password'; icon.className = 'fa-solid fa-eye-slash field-icon toggle-pass'; }
+        }
+
+        async function login() {
+            const u = document.getElementById('uid').value;
+            const p = document.getElementById('pwd').value;
+            const btn = document.querySelector('button');
+
+            if(!u || !p) return;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying...';
+            
+            try {
+                const res = await fetch(`${API}/login`, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ user_id: u, password: p })
+                });
+                const data = await res.json();
+                
+                if(data.status === 'success') {
+                    localStorage.setItem('user', JSON.stringify({id: u, role: data.role, name: data.name}));
+                    btn.innerHTML = '<i class="fa-solid fa-check"></i> Success!';
+                    btn.style.background = '#10b981';
+                    setTimeout(() => window.location.href = `/dashboard/${data.role}`, 800);
+                } else {
+                    alert("❌ " + data.message);
+                    resetBtn();
+                }
+            } catch(e) { alert("Server Error"); resetBtn(); }
+        }
+
+        function resetBtn() {
+            const btn = document.querySelector('button');
+            btn.innerHTML = 'LOGIN NOW';
+            btn.style.background = 'linear-gradient(90deg, #3b82f6, #2563eb)';
+        }
+        document.addEventListener('keypress', (e) => { if (e.key === 'Enter') login(); });
+    </script>
+</body>
+</html>
